@@ -3,200 +3,255 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101522">
 <title>Smart TV World</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101522;color:#fff;font-family:Arial,sans-serif}
-header{padding:20px;background:#171f30;display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:23px;font-weight:bold;color:#48baff}
+body{margin:0;background:#101522;color:white;font-family:Arial,sans-serif}
+header{background:#171f30;padding:19px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:22px;font-weight:bold;color:#48baff}
 .logo span{color:white}
-main{padding:16px;max-width:850px;margin:auto}
+main{max-width:900px;margin:auto;padding:15px}
 h2{font-size:19px;margin:22px 0 12px}
-.player{background:#000;border-radius:14px;overflow:hidden}
-video{width:100%;aspect-ratio:16/9;display:block;background:#000}
-.now{padding:13px;background:#1b2639;font-size:14px}
-input{width:100%;padding:14px;border-radius:9px;border:1px solid #35445e;background:#1b2639;color:white;font-size:15px;outline:none}
-.categories{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
-.cat{white-space:nowrap;padding:10px 15px;border:0;border-radius:20px;background:#26344a;color:#fff}
+.player{background:#000;border-radius:13px;overflow:hidden}
+video{width:100%;aspect-ratio:16/9;display:block}
+.now{padding:13px;background:#1b2639}
+#status{font-size:13px;color:#9db4ce;padding:12px 2px}
+input{width:100%;padding:14px;border-radius:9px;border:1px solid #35445e;background:#1b2639;color:white;font-size:15px}
+.categories{display:flex;gap:8px;overflow-x:auto;padding:5px 0 12px}
+.cat{white-space:nowrap;padding:10px 14px;border:0;border-radius:20px;background:#26344a;color:white}
 .cat.active{background:#087fce}
-.channels{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.channel{background:#1b2639;padding:15px;border-radius:12px;border:1px solid #2c3b53;cursor:pointer;min-height:90px}
-.channel:active{background:#30445e}
-.channel strong{display:block;margin-bottom:7px}
-.channel small{color:#aab9ce}
-.star{float:right;color:#ffc44d}
-.actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-.action{background:#087fce;color:white;border:0;padding:12px 15px;border-radius:9px}
+.channels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.channel{background:#1b2639;border:1px solid #2c3b53;padding:12px;border-radius:12px;cursor:pointer;min-width:0}
+.channel.active{border-color:#48baff}
+.channel img{width:38px;height:38px;object-fit:contain;float:left;margin-right:10px}
+.channel strong{display:block;font-size:14px;margin:5px 0;overflow-wrap:anywhere}
+.channel small{color:#9aabc0;font-size:11px}
+.star{float:right;color:#ffc44d;font-size:20px}
+button{cursor:pointer}
+.action{background:#087fce;color:white;border:0;padding:12px 16px;border-radius:9px}
 .secondary{background:#26344a}
-.note{color:#9aabc0;font-size:13px;line-height:1.5}
-footer{text-align:center;color:#71839c;padding:30px;font-size:12px}
-#status{padding:12px;color:#9db4ce;font-size:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.note{font-size:12px;color:#91a3bb;line-height:1.5}
+footer{text-align:center;color:#71839c;padding:25px;font-size:12px}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">SMART <span>TV WORLD</span></div>
-  <div>📺</div>
+ <div class="logo">SMART <span>TV WORLD</span></div>
+ <div>📺 🌍</div>
 </header>
 
 <main>
-  <h2>Прямой эфир</h2>
+ <h2>Прямой эфир</h2>
+ <div class="player">
+  <video id="video" controls playsinline></video>
+  <div class="now" id="now">Выберите телеканал</div>
+ </div>
+ <div id="status">Подготовка каталога...</div>
 
-  <div class="player">
-    <video id="video" controls playsinline></video>
-    <div class="now" id="now">Выберите телеканал для просмотра</div>
-  </div>
+ <div class="actions">
+  <button class="action" onclick="loadChannels()">↻ Обновить каналы</button>
+ </div>
 
-  <div id="status">Добро пожаловать в Smart TV World!</div>
+ <h2>Поиск каналов</h2>
+ <input id="search" placeholder="Название телеканала..." oninput="render()">
 
-  <h2>Поиск каналов</h2>
-  <input id="search" placeholder="Введите название канала..." oninput="render()">
+ <h2>Категории</h2>
+ <div class="categories" id="categories"></div>
 
-  <h2>Категории</h2>
-  <div class="categories" id="categories">
-    <button class="cat active" onclick="setCat('Все',this)">Все</button>
-    <button class="cat" onclick="setCat('Новости',this)">Новости</button>
-    <button class="cat" onclick="setCat('Наука',this)">Наука</button>
-    <button class="cat" onclick="setCat('История',this)">История</button>
-    <button class="cat" onclick="setCat('Кино',this)">Кино</button>
-    <button class="cat" onclick="setCat('Природа',this)">Природа</button>
-    <button class="cat" onclick="setCat('18+',this)">18+</button>
-  </div>
+ <h2 id="listTitle">Русскоязычные телеканалы</h2>
+ <div class="channels" id="channels"></div>
 
-  <h2>Телеканалы</h2>
-  <div class="channels" id="channels"></div>
-
-  <h2>Добавить свой канал</h2>
-  <input id="channelName" placeholder="Название канала">
-  <div style="height:9px"></div>
-  <input id="channelUrl" placeholder="Ссылка на разрешённый видеопоток">
-  <div class="actions">
-    <button class="action" onclick="addChannel()">Добавить канал</button>
-    <button class="action secondary" onclick="document.getElementById('playlist').click()">Загрузить M3U</button>
-    <input type="file" id="playlist" accept=".m3u,.m3u8,.txt" hidden onchange="loadPlaylist(this)">
-  </div>
-  <p class="note">Добавляйте только потоки, которыми разрешено пользоваться. Некоторые каналы могут иметь ограничения по региону.</p>
+ <p class="note">
+ Каталог обновляется из IPTV-org. Не все потоки доступны во всех странах.
+ Для воспроизведения необходим совместимый видеопоток.
+ </p>
 </main>
 
-<footer>SMART TV WORLD · International Television</footer>
+<footer>SMART TV WORLD · INTERNATIONAL TELEVISION</footer>
 
 <script>
-let channels = [
- {name:"Discovery",cat:"Наука",url:""},
- {name:"Discovery Science",cat:"Наука",url:""},
- {name:"National Geographic",cat:"Природа",url:""},
- {name:"TV1000",cat:"Кино",url:""},
- {name:"Euronews",cat:"Новости",url:""},
- {name:"RTVI",cat:"Новости",url:""},
- {name:"Настоящее Время",cat:"Новости",url:""},
- {name:"Исторические каналы",cat:"История",url:""}
-];
+const PLAYLIST =
+ "https://iptv-org.github.io/iptv/languages/rus.m3u";
 
+let channels=[];
 let category="Все";
-let favorites=[];
+let favorites=JSON.parse(localStorage.getItem("stv_favorites")||"[]");
+let hls=null;
+let currentUrl="";
 
 const video=document.getElementById("video");
+const statusBox=document.getElementById("status");
+
+function message(text){
+ statusBox.textContent=text;
+}
+
+function parseM3U(text){
+ const lines=text.split(/\r?\n/);
+ const result=[];
+ let info="";
+
+ for(const line of lines){
+  if(line.startsWith("#EXTINF:")){
+   info=line;
+  }else if(line.trim().startsWith("http") && info){
+   const comma=info.lastIndexOf(",");
+   const name=comma>=0?info.slice(comma+1).trim():"Без названия";
+   const get=(key)=>{
+    const m=info.match(new RegExp(key+'="([^"]*)"'));
+    return m?m[1]:"";
+   };
+   result.push({
+    name:name,
+    url:line.trim(),
+    cat:get("group-title")||"Другие",
+    logo:get("tvg-logo")
+   });
+   info="";
+  }
+ }
+ return result;
+}
+
+async function loadChannels(){
+ message("Загружаем каталог телеканалов...");
+ document.getElementById("channels").textContent="Загрузка...";
+ try{
+  const response=await fetch(PLAYLIST,{cache:"no-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const text=await response.text();
+  if(!text.startsWith("#EXTM3U"))throw new Error("Неверный формат списка");
+  channels=parseM3U(text);
+  if(!channels.length)throw new Error("Список пуст");
+  category="Все";
+  renderCategories();
+  render();
+  message("Загружено каналов: "+channels.length);
+ }catch(error){
+  message("Не удалось загрузить каталог: "+error.message+
+   ". Проверьте интернет и попробуйте обновить.");
+  document.getElementById("channels").textContent=
+   "Каталог временно недоступен.";
+ }
+}
+
+function renderCategories(){
+ const names=["Все","Избранное",...new Set(
+  channels.map(c=>c.cat).filter(Boolean)
+ )];
+ const box=document.getElementById("categories");
+ box.innerHTML="";
+ names.forEach(name=>{
+  const b=document.createElement("button");
+  b.className="cat"+(category===name?" active":"");
+  b.textContent=name;
+  b.onclick=()=>{
+   category=name;
+   renderCategories();
+   render();
+  };
+  box.appendChild(b);
+ });
+}
 
 function render(){
  const query=document.getElementById("search").value.toLowerCase();
- const list=channels.filter(c=>
-  (category==="Все"||c.cat===category) &&
-  c.name.toLowerCase().includes(query)
- );
- document.getElementById("channels").innerHTML="";
+ const list=channels.filter(c=>{
+  const matchesCategory=category==="Все"||
+   (category==="Избранное"&&favorites.includes(c.url))||
+   c.cat===category;
+  return matchesCategory&&c.name.toLowerCase().includes(query);
+ });
+
+ const box=document.getElementById("channels");
+ box.innerHTML="";
+ document.getElementById("listTitle").textContent=
+  category==="Все"?"Русскоязычные телеканалы":category;
+
  list.forEach(c=>{
-  const i=channels.indexOf(c);
   const el=document.createElement("div");
-  el.className="channel";
-  const name=document.createElement("strong");
-  name.textContent=c.name;
+  el.className="channel"+(currentUrl===c.url?" active":"");
+
+  if(c.logo){
+   const img=document.createElement("img");
+   img.src=c.logo;
+   img.alt="";
+   img.loading="lazy";
+   img.onerror=()=>img.remove();
+   el.appendChild(img);
+  }
+
   const star=document.createElement("span");
   star.className="star";
-  star.textContent=favorites.includes(i)?"★":"☆";
+  star.textContent=favorites.includes(c.url)?"★":"☆";
   star.onclick=e=>{
    e.stopPropagation();
-   favorites.includes(i)?favorites=favorites.filter(x=>x!==i):favorites.push(i);
+   if(favorites.includes(c.url)){
+    favorites=favorites.filter(x=>x!==c.url);
+   }else{
+    favorites.push(c.url);
+   }
+   localStorage.setItem("stv_favorites",JSON.stringify(favorites));
    render();
   };
-  const info=document.createElement("small");
-  info.textContent=c.url?"Доступен поток":"Источник не подключён";
-  el.append(name,star,info);
-  el.onclick=()=>play(c);
-  document.getElementById("channels").appendChild(el);
- });
- if(!list.length){
-  document.getElementById("channels").textContent="Каналы не найдены";
- }
-}
 
-function setCat(cat,button){
- category=cat;
- document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));
- button.classList.add("active");
- render();
+  const name=document.createElement("strong");
+  name.textContent=c.name;
+  const info=document.createElement("small");
+  info.textContent=c.cat;
+
+  el.append(star,name,info);
+  el.onclick=()=>play(c);
+  box.appendChild(el);
+ });
+
+ if(!list.length)box.textContent="Каналы не найдены.";
 }
 
 function play(c){
- if(!c.url){
-  document.getElementById("now").textContent=c.name;
-  document.getElementById("status").textContent="Для просмотра нужно подключить разрешённый источник трансляции.";
-  return;
- }
- video.src=c.url;
- video.play().catch(()=>{});
+ if(currentUrl===c.url&&!video.paused)return;
+ currentUrl=c.url;
+ if(hls){hls.destroy();hls=null;}
+ video.pause();
+ video.removeAttribute("src");
+ video.load();
+
  document.getElementById("now").textContent=c.name;
- document.getElementById("status").textContent="Загрузка трансляции...";
- video.onplaying=()=>document.getElementById("status").textContent="Эфир запущен";
- video.onerror=()=>document.getElementById("status").textContent="Не удалось открыть поток. Проверьте ссылку и совместимость.";
-}
-
-function addChannel(){
- const name=document.getElementById("channelName").value.trim();
- const url=document.getElementById("channelUrl").value.trim();
- if(!name||!url){
-  alert("Введите название и ссылку");
-  return;
- }
- if(!/^https?:\/\//i.test(url)){
-  alert("Нужна ссылка, начинающаяся с http:// или https://");
-  return;
- }
- channels.push({name,cat:"Наука",url});
- document.getElementById("channelName").value="";
- document.getElementById("channelUrl").value="";
+ message("Подключаем трансляцию...");
  render();
- alert("Канал добавлен");
-}
 
-function loadPlaylist(input){
- const file=input.files[0];
- if(!file)return;
- const reader=new FileReader();
- reader.onload=()=>{
-  const lines=reader.result.split(/\r?\n/);
-  let name="";
-  let added=0;
-  lines.forEach(line=>{
-   line=line.trim();
-   if(line.startsWith("#EXTINF:")){
-    name=line.split(",").pop().trim();
-   }else if(line.startsWith("http")&&name){
-    channels.push({name,cat:"Наука",url:line});
-    name="";
-    added++;
-   }
+ if(window.Hls&&Hls.isSupported()){
+  hls=new Hls();
+  hls.loadSource(c.url);
+  hls.attachMedia(video);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>{
+   video.play().catch(()=>message("Нажмите Play для просмотра."));
   });
-  render();
-  document.getElementById("status").textContent="Загружено каналов: "+added;
-  input.value="";
- };
- reader.readAsText(file);
+  hls.on(Hls.Events.ERROR,(event,data)=>{
+   if(data.fatal)message("Поток недоступен или заблокирован.");
+  });
+ }else if(video.canPlayType("application/vnd.apple.mpegurl")){
+  video.src=c.url;
+  video.play().catch(()=>message("Нажмите Play для просмотра."));
+ }else{
+  message("Браузер не поддерживает этот формат.");
+ }
 }
 
-render();
+video.addEventListener("playing",()=>{
+ message("Эфир воспроизводится");
+});
+
+video.addEventListener("error",()=>{
+ message("Ошибка воспроизведения. Попробуйте другой канал.");
+});
+
+loadChannels();
 </script>
 </body>
 </html>
